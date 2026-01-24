@@ -40,7 +40,7 @@
 ## 技术栈
 
 - **后端**: Node.js + Express
-- **数据库**: SQLite (better-sqlite3)
+- **数据库**: SQLite (sql.js - 纯JavaScript实现，无需编译)
 - **前端**: HTML5 + CSS3 + JavaScript (原生)
 - **UI设计**: 响应式设计，支持移动端
 

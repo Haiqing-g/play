@@ -1,13 +1,25 @@
-const Database = require('better-sqlite3');
+const initSqlJs = require('sql.js');
+const fs = require('fs');
 const path = require('path');
 
-// 创建或连接数据库
-const db = new Database(path.join(__dirname, 'pilates.db'));
+let db = null;
+const dbPath = path.join(__dirname, 'pilates.db');
 
-// 初始化数据库表
-function initDatabase() {
-  // 客户表
-  db.exec(`
+// 初始化数据库
+async function initDatabase() {
+  const SQL = await initSqlJs();
+
+  // 尝试加载现有数据库，如果不存在则创建新的
+  let buffer;
+  try {
+    buffer = fs.readFileSync(dbPath);
+    db = new SQL.Database(buffer);
+  } catch (err) {
+    db = new SQL.Database();
+  }
+
+  // 创建表
+  db.run(`
     CREATE TABLE IF NOT EXISTS customers (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -17,8 +29,7 @@ function initDatabase() {
     )
   `);
 
-  // 教师表
-  db.exec(`
+  db.run(`
     CREATE TABLE IF NOT EXISTS teachers (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -28,8 +39,7 @@ function initDatabase() {
     )
   `);
 
-  // 课程表
-  db.exec(`
+  db.run(`
     CREATE TABLE IF NOT EXISTS courses (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       teacher_id INTEGER NOT NULL,
@@ -45,8 +55,7 @@ function initDatabase() {
     )
   `);
 
-  // 预约表
-  db.exec(`
+  db.run(`
     CREATE TABLE IF NOT EXISTS bookings (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       customer_id INTEGER NOT NULL,
@@ -59,19 +68,90 @@ function initDatabase() {
     )
   `);
 
-  // 插入一些示例数据
-  const teacherCount = db.prepare('SELECT COUNT(*) as count FROM teachers').get();
-  if (teacherCount.count === 0) {
-    const insertTeacher = db.prepare('INSERT INTO teachers (name, phone, specialty) VALUES (?, ?, ?)');
-    insertTeacher.run('李老师', '13800138001', '基础普拉提');
-    insertTeacher.run('王老师', '13800138002', '器械普拉提');
-    insertTeacher.run('张老师', '13800138003', '孕产普拉提');
+  // 检查是否需要插入示例数据
+  const result = db.exec('SELECT COUNT(*) as count FROM teachers');
+  const count = result[0] ? result[0].values[0][0] : 0;
+
+  if (count === 0) {
+    db.run("INSERT INTO teachers (name, phone, specialty) VALUES ('李老师', '13800138001', '基础普拉提')");
+    db.run("INSERT INTO teachers (name, phone, specialty) VALUES ('王老师', '13800138002', '器械普拉提')");
+    db.run("INSERT INTO teachers (name, phone, specialty) VALUES ('张老师', '13800138003', '孕产普拉提')");
   }
+
+  // 保存数据库到文件
+  saveDatabase();
 
   console.log('数据库初始化完成');
 }
 
+// 保存数据库到文件
+function saveDatabase() {
+  if (db) {
+    const data = db.export();
+    fs.writeFileSync(dbPath, data);
+  }
+}
+
+// 执行查询并返回所有结果
+function query(sql, params = []) {
+  try {
+    const stmt = db.prepare(sql);
+    stmt.bind(params);
+
+    const results = [];
+    while (stmt.step()) {
+      const row = stmt.getAsObject();
+      results.push(row);
+    }
+    stmt.free();
+
+    return results;
+  } catch (error) {
+    console.error('Query error:', error);
+    throw error;
+  }
+}
+
+// 执行查询并返回单个结果
+function queryOne(sql, params = []) {
+  try {
+    const stmt = db.prepare(sql);
+    stmt.bind(params);
+
+    let result = null;
+    if (stmt.step()) {
+      result = stmt.getAsObject();
+    }
+    stmt.free();
+
+    return result;
+  } catch (error) {
+    console.error('QueryOne error:', error);
+    throw error;
+  }
+}
+
+// 执行插入/更新/删除操作
+function run(sql, params = []) {
+  try {
+    db.run(sql, params);
+    saveDatabase();
+
+    // 获取最后插入的ID
+    const lastIdResult = db.exec('SELECT last_insert_rowid() as id');
+    const lastId = lastIdResult[0] ? lastIdResult[0].values[0][0] : null;
+
+    return { lastInsertRowid: lastId };
+  } catch (error) {
+    console.error('Run error:', error);
+    throw error;
+  }
+}
+
 module.exports = {
-  db,
-  initDatabase
+  initDatabase,
+  query,
+  queryOne,
+  run,
+  saveDatabase
 };
