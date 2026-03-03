@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>普拉提预约系统 - 客户端</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🧘‍♀️ 普拉提工作室</h1>
+      <p>欢迎预约课程，开启您的健康之旅</p>
+      <div class="nav-buttons">
+        <a href="/">客户预约</a>
+        <a href="/admin">后台管理</a>
+      </div>
+    </header>
+
+    <div class="content">
+      <div id="message" class="message"></div>
+
+      <!-- 可预约课程列表 -->
+      <div class="section">
+        <h2>📅 可预约课程</h2>
+        <div id="coursesList"></div>
+      </div>
+
+      <!-- 预约表单 -->
+      <div class="section" id="bookingSection" style="display: none;">
+        <h2>✍️ 填写预约信息</h2>
+        <form id="bookingForm">
+          <input type="hidden" id="selectedCourseId">
+          <div id="selectedCourseInfo" style="background: #e8f4f8; padding: 15px; border-radius: 8px; margin-bottom: 20px;"></div>
+
+          <div class="form-group">
+            <label for="customerName">姓名 *</label>
+            <input type="text" id="customerName" required placeholder="请输入您的姓名">
+          </div>
+
+          <div class="form-group">
+            <label for="customerPhone">手机号 *</label>
+            <input type="tel" id="customerPhone" required placeholder="请输入您的手机号">
+          </div>
+
+          <div class="form-group">
+            <label for="customerEmail">邮箱</label>
+            <input type="email" id="customerEmail" placeholder="请输入您的邮箱（可选）">
+          </div>
+
+          <div class="form-group">
+            <label for="bookingNotes">备注</label>
+            <textarea id="bookingNotes" rows="3" placeholder="有什么特殊需求请告诉我们"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary">确认预约</button>
+          <button type="button" class="btn" onclick="cancelBooking()" style="margin-left: 10px; background: #6c757d; color: white;">取消</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let courses = [];
+
+    // 加载可预约课程
+    async function loadCourses() {
+      try {
+        const response = await fetch('/api/courses/available');
+        const result = await response.json();
+
+        if (result.success) {
+          courses = result.data;
+          displayCourses();
+        }
+      } catch (error) {
+        showMessage('加载课程失败: ' + error.message, 'error');
+      }
+    }
+
+    // 显示课程列表
+    function displayCourses() {
+      const container = document.getElementById('coursesList');
+
+      if (courses.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: #999; padding: 40px;">暂无可预约的课程</p>';
+        return;
+      }
+
+      container.innerHTML = courses.map(course => `
+        <div class="course-card">
+          <h3>${course.course_name}</h3>
+          <div class="course-info">
+            <p><strong>教师：</strong>${course.teacher_name}</p>
+            <p><strong>日期：</strong>${course.course_date}</p>
+            <p><strong>时间：</strong>${course.start_time} - ${course.end_time}</p>
+            <p><strong>名额：</strong>${course.current_students}/${course.max_students} 人</p>
+          </div>
+          <button class="btn btn-primary" onclick="selectCourse(${course.id})">立即预约</button>
+        </div>
+      `).join('');
+    }
+
+    // 选择课程
+    function selectCourse(courseId) {
+      const course = courses.find(c => c.id === courseId);
+      if (!course) return;
+
+      document.getElementById('selectedCourseId').value = courseId;
+      document.getElementById('selectedCourseInfo').innerHTML = `
+        <strong>您选择的课程：</strong><br>
+        ${course.course_name} | ${course.teacher_name} | ${course.course_date} ${course.start_time}-${course.end_time}
+      `;
+
+      document.getElementById('bookingSection').style.display = 'block';
+      document.getElementById('bookingSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // 取消预约
+    function cancelBooking() {
+      document.getElementById('bookingForm').reset();
+      document.getElementById('bookingSection').style.display = 'none';
+    }
+
+    // 提交预约
+    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const bookingData = {
+        course_id: document.getElementById('selectedCourseId').value,
+        customer_name: document.getElementById('customerName').value,
+        customer_phone: document.getElementById('customerPhone').value,
+        customer_email: document.getElementById('customerEmail').value,
+        notes: document.getElementById('bookingNotes').value
+      };
+
+      try {
+        const response = await fetch('/api/bookings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bookingData)
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showMessage('预约成功！我们期待您的到来！', 'success');
+          cancelBooking();
+          loadCourses(); // 重新加载课程列表
+        } else {
+          showMessage('预约失败: ' + result.error, 'error');
+        }
+      } catch (error) {
+        showMessage('预约失败: ' + error.message, 'error');
+      }
+    });
+
+    // 显示消息
+    function showMessage(text, type) {
+      const messageEl = document.getElementById('message');
+      messageEl.textContent = text;
+      messageEl.className = `message ${type} show`;
+
+      setTimeout(() => {
+        messageEl.classList.remove('show');
+      }, 5000);
+
+      messageEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // 页面加载时初始化
+    loadCourses();
+  </script>
+</body>
+</html>

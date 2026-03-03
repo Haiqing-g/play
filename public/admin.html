@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>普拉提管理系统 - 后台管理</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎯 普拉提管理系统</h1>
+      <p>后台管理中心</p>
+      <div class="nav-buttons">
+        <a href="/">客户预约</a>
+        <a href="/admin">后台管理</a>
+      </div>
+    </header>
+
+    <div class="content">
+      <div id="message" class="message"></div>
+
+      <!-- 统计卡片 -->
+      <div class="stats" id="stats"></div>
+
+      <!-- 标签页导航 -->
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('bookings')">预约管理</button>
+        <button class="tab" onclick="switchTab('courses')">课程管理</button>
+        <button class="tab" onclick="switchTab('teachers')">教师管理</button>
+        <button class="tab" onclick="switchTab('customers')">客户管理</button>
+      </div>
+
+      <!-- 预约管理 -->
+      <div id="bookings-tab" class="tab-content active">
+        <div class="section">
+          <h2>📋 预约列表</h2>
+          <table id="bookingsTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>客户姓名</th>
+                <th>联系电话</th>
+                <th>课程名称</th>
+                <th>教师</th>
+                <th>上课日期</th>
+                <th>上课时间</th>
+                <th>状态</th>
+                <th>预约时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 课程管理 -->
+      <div id="courses-tab" class="tab-content">
+        <div class="section">
+          <h2>➕ 添加课程</h2>
+          <form id="courseForm">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+              <div class="form-group">
+                <label for="courseTeacher">教师 *</label>
+                <select id="courseTeacher" required>
+                  <option value="">请选择教师</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="courseName">课程名称 *</label>
+                <input type="text" id="courseName" required placeholder="例如：基础普拉提">
+              </div>
+
+              <div class="form-group">
+                <label for="courseDate">日期 *</label>
+                <input type="date" id="courseDate" required>
+              </div>
+
+              <div class="form-group">
+                <label for="courseStartTime">开始时间 *</label>
+                <input type="time" id="courseStartTime" required>
+              </div>
+
+              <div class="form-group">
+                <label for="courseEndTime">结束时间 *</label>
+                <input type="time" id="courseEndTime" required>
+              </div>
+
+              <div class="form-group">
+                <label for="courseMaxStudents">最大人数 *</label>
+                <input type="number" id="courseMaxStudents" value="10" min="1" max="50" required>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">添加课程</button>
+          </form>
+        </div>
+
+        <div class="section">
+          <h2>📚 课程列表</h2>
+          <table id="coursesTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>课程名称</th>
+                <th>教师</th>
+                <th>日期</th>
+                <th>时间</th>
+                <th>人数</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 教师管理 -->
+      <div id="teachers-tab" class="tab-content">
+        <div class="section">
+          <h2>➕ 添加教师</h2>
+          <form id="teacherForm">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+              <div class="form-group">
+                <label for="teacherName">姓名 *</label>
+                <input type="text" id="teacherName" required placeholder="请输入教师姓名">
+              </div>
+
+              <div class="form-group">
+                <label for="teacherPhone">手机号 *</label>
+                <input type="tel" id="teacherPhone" required placeholder="请输入手机号">
+              </div>
+
+              <div class="form-group">
+                <label for="teacherSpecialty">专长 *</label>
+                <input type="text" id="teacherSpecialty" required placeholder="例如：器械普拉提">
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">添加教师</button>
+          </form>
+        </div>
+
+        <div class="section">
+          <h2>👨‍🏫 教师列表</h2>
+          <table id="teachersTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>姓名</th>
+                <th>手机号</th>
+                <th>专长</th>
+                <th>加入时间</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 客户管理 -->
+      <div id="customers-tab" class="tab-content">
+        <div class="section">
+          <h2>👥 客户列表</h2>
+          <table id="customersTable">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>姓名</th>
+                <th>手机号</th>
+                <th>邮箱</th>
+                <th>注册时间</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let teachers = [];
+    let courses = [];
+    let bookings = [];
+    let customers = [];
+
+    // 切换标签页
+    function switchTab(tabName) {
+      // 更新标签按钮状态
+      document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+      event.target.classList.add('active');
+
+      // 更新内容显示
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+      document.getElementById(tabName + '-tab').classList.add('active');
+
+      // 加载对应数据
+      if (tabName === 'bookings') loadBookings();
+      if (tabName === 'courses') loadCourses();
+      if (tabName === 'teachers') loadTeachers();
+      if (tabName === 'customers') loadCustomers();
+    }
+
+    // 加载统计数据
+    async function loadStats() {
+      try {
+        const [bookingsRes, coursesRes, teachersRes, customersRes] = await Promise.all([
+          fetch('/api/bookings'),
+          fetch('/api/courses'),
+          fetch('/api/teachers'),
+          fetch('/api/customers')
+        ]);
+
+        const [bookingsData, coursesData, teachersData, customersData] = await Promise.all([
+          bookingsRes.json(),
+          coursesRes.json(),
+          teachersRes.json(),
+          customersRes.json()
+        ]);
+
+        const statsHtml = `
+          <div class="stat-card">
+            <h3>${bookingsData.data.filter(b => b.booking_status === 'confirmed').length}</h3>
+            <p>有效预约</p>
+          </div>
+          <div class="stat-card">
+            <h3>${coursesData.data.filter(c => c.status === 'active').length}</h3>
+            <p>活跃课程</p>
+          </div>
+          <div class="stat-card">
+            <h3>${teachersData.data.length}</h3>
+            <p>在职教师</p>
+          </div>
+          <div class="stat-card">
+            <h3>${customersData.data.length}</h3>
+            <p>注册客户</p>
+          </div>
+        `;
+
+        document.getElementById('stats').innerHTML = statsHtml;
+      } catch (error) {
+        console.error('加载统计数据失败:', error);
+      }
+    }
+
+    // 加载教师列表
+    async function loadTeachers() {
+      try {
+        const response = await fetch('/api/teachers');
+        const result = await response.json();
+
+        if (result.success) {
+          teachers = result.data;
+          displayTeachers();
+          updateTeacherSelect();
+        }
+      } catch (error) {
+        showMessage('加载教师列表失败: ' + error.message, 'error');
+      }
+    }
+
+    // 显示教师列表
+    function displayTeachers() {
+      const tbody = document.querySelector('#teachersTable tbody');
+      tbody.innerHTML = teachers.map(teacher => `
+        <tr>
+          <td>${teacher.id}</td>
+          <td>${teacher.name}</td>
+          <td>${teacher.phone}</td>
+          <td>${teacher.specialty}</td>
+          <td>${new Date(teacher.created_at).toLocaleString('zh-CN')}</td>
+        </tr>
+      `).join('');
+    }
+
+    // 更新教师选择下拉框
+    function updateTeacherSelect() {
+      const select = document.getElementById('courseTeacher');
+      select.innerHTML = '<option value="">请选择教师</option>' +
+        teachers.map(t => `<option value="${t.id}">${t.name} - ${t.specialty}</option>`).join('');
+    }
+
+    // 添加教师表单提交
+    document.getElementById('teacherForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const teacherData = {
+        name: document.getElementById('teacherName').value,
+        phone: document.getElementById('teacherPhone').value,
+        specialty: document.getElementById('teacherSpecialty').value
+      };
+
+      try {
+        const response = await fetch('/api/teachers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(teacherData)
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showMessage('教师添加成功！', 'success');
+          document.getElementById('teacherForm').reset();
+          loadTeachers();
+          loadStats();
+        } else {
+          showMessage('添加失败: ' + result.error, 'error');
+        }
+      } catch (error) {
+        showMessage('添加失败: ' + error.message, 'error');
+      }
+    });
+
+    // 加载课程列表
+    async function loadCourses() {
+      try {
+        const response = await fetch('/api/courses');
+        const result = await response.json();
+
+        if (result.success) {
+          courses = result.data;
+          displayCourses();
+        }
+      } catch (error) {
+        showMessage('加载课程列表失败: ' + error.message, 'error');
+      }
+    }
+
+    // 显示课程列表
+    function displayCourses() {
+      const tbody = document.querySelector('#coursesTable tbody');
+      tbody.innerHTML = courses.map(course => `
+        <tr>
+          <td>${course.id}</td>
+          <td>${course.course_name}</td>
+          <td>${course.teacher_name}</td>
+          <td>${course.course_date}</td>
+          <td>${course.start_time} - ${course.end_time}</td>
+          <td>${course.current_students}/${course.max_students}</td>
+          <td>${course.status === 'active' ? '进行中' : '已取消'}</td>
+          <td>
+            ${course.status === 'active' ?
+              `<button class="btn btn-danger" onclick="deleteCourse(${course.id})">取消课程</button>` :
+              '-'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // 删除课程
+    async function deleteCourse(courseId) {
+      if (!confirm('确定要取消这门课程吗？')) return;
+
+      try {
+        const response = await fetch(`/api/courses/${courseId}`, {
+          method: 'DELETE'
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showMessage('课程已取消', 'success');
+          loadCourses();
+          loadStats();
+        } else {
+          showMessage('取消失败: ' + result.error, 'error');
+        }
+      } catch (error) {
+        showMessage('取消失败: ' + error.message, 'error');
+      }
+    }
+
+    // 添加课程表单提交
+    document.getElementById('courseForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const courseData = {
+        teacher_id: document.getElementById('courseTeacher').value,
+        course_name: document.getElementById('courseName').value,
+        course_date: document.getElementById('courseDate').value,
+        start_time: document.getElementById('courseStartTime').value,
+        end_time: document.getElementById('courseEndTime').value,
+        max_students: document.getElementById('courseMaxStudents').value
+      };
+
+      try {
+        const response = await fetch('/api/courses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(courseData)
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showMessage('课程添加成功！', 'success');
+          document.getElementById('courseForm').reset();
+          loadCourses();
+          loadStats();
+        } else {
+          showMessage('添加失败: ' + result.error, 'error');
+        }
+      } catch (error) {
+        showMessage('添加失败: ' + error.message, 'error');
+      }
+    });
+
+    // 加载预约列表
+    async function loadBookings() {
+      try {
+        const response = await fetch('/api/bookings');
+        const result = await response.json();
+
+        if (result.success) {
+          bookings = result.data;
+          displayBookings();
+        }
+      } catch (error) {
+        showMessage('加载预约列表失败: ' + error.message, 'error');
+      }
+    }
+
+    // 显示预约列表
+    function displayBookings() {
+      const tbody = document.querySelector('#bookingsTable tbody');
+      tbody.innerHTML = bookings.map(booking => `
+        <tr>
+          <td>${booking.id}</td>
+          <td>${booking.customer_name}</td>
+          <td>${booking.customer_phone}</td>
+          <td>${booking.course_name}</td>
+          <td>${booking.teacher_name}</td>
+          <td>${booking.course_date}</td>
+          <td>${booking.start_time} - ${booking.end_time}</td>
+          <td class="status-${booking.booking_status}">
+            ${booking.booking_status === 'confirmed' ? '已确认' : '已取消'}
+          </td>
+          <td>${new Date(booking.created_at).toLocaleString('zh-CN')}</td>
+          <td>
+            ${booking.booking_status === 'confirmed' ?
+              `<button class="btn btn-danger" onclick="cancelBooking(${booking.id})">取消</button>` :
+              '-'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // 取消预约
+    async function cancelBooking(bookingId) {
+      if (!confirm('确定要取消这个预约吗？')) return;
+
+      try {
+        const response = await fetch(`/api/bookings/${bookingId}`, {
+          method: 'DELETE'
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          showMessage('预约已取消', 'success');
+          loadBookings();
+          loadStats();
+        } else {
+          showMessage('取消失败: ' + result.error, 'error');
+        }
+      } catch (error) {
+        showMessage('取消失败: ' + error.message, 'error');
+      }
+    }
+
+    // 加载客户列表
+    async function loadCustomers() {
+      try {
+        const response = await fetch('/api/customers');
+        const result = await response.json();
+
+        if (result.success) {
+          customers = result.data;
+          displayCustomers();
+        }
+      } catch (error) {
+        showMessage('加载客户列表失败: ' + error.message, 'error');
+      }
+    }
+
+    // 显示客户列表
+    function displayCustomers() {
+      const tbody = document.querySelector('#customersTable tbody');
+      tbody.innerHTML = customers.map(customer => `
+        <tr>
+          <td>${customer.id}</td>
+          <td>${customer.name}</td>
+          <td>${customer.phone}</td>
+          <td>${customer.email || '-'}</td>
+          <td>${new Date(customer.created_at).toLocaleString('zh-CN')}</td>
+        </tr>
+      `).join('');
+    }
+
+    // 显示消息
+    function showMessage(text, type) {
+      const messageEl = document.getElementById('message');
+      messageEl.textContent = text;
+      messageEl.className = `message ${type} show`;
+
+      setTimeout(() => {
+        messageEl.classList.remove('show');
+      }, 5000);
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 设置最小日期为今天
+    document.getElementById('courseDate').min = new Date().toISOString().split('T')[0];
+
+    // 页面加载时初始化
+    loadStats();
+    loadTeachers();
+    loadBookings();
+  </script>
+</body>
+</html>
